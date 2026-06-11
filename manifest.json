@@ -1,0 +1,18 @@
+{
+  "name": "Gastos Gerar & Gabi",
+  "short_name": "Gastos",
+  "description": "Registro de gastos de pareja",
+  "start_url": "registro-gastos-pareja.html",
+  "display": "standalone",
+  "background_color": "#667eea",
+  "theme_color": "#5a67d8",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

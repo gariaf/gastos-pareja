@@ -1,0 +1,927 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Registro de Gastos - Gerar & Gabi</title>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#5a67d8">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Gastos">
+    <link rel="apple-touch-icon" href="icon.svg">
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #5a67d8 0%, #805ad5 100%);
+            color: white;
+            padding: 25px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 1.6rem;
+            margin-bottom: 5px;
+        }
+
+        .header p {
+            opacity: 0.9;
+            font-size: 0.95rem;
+        }
+
+        .nav-btn {
+            display: inline-block;
+            margin-top: 12px;
+            padding: 8px 18px;
+            background: rgba(255,255,255,0.2);
+            color: white;
+            border: 1px solid rgba(255,255,255,0.4);
+            border-radius: 20px;
+            font-size: 0.85rem;
+            cursor: pointer;
+            text-decoration: none;
+            transition: background 0.2s;
+        }
+        .nav-btn:hover { background: rgba(255,255,255,0.35); }
+
+        .form-container {
+            padding: 25px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 6px;
+            font-weight: 600;
+            color: #4a5568;
+            font-size: 0.9rem;
+        }
+
+        .required::after {
+            content: " *";
+            color: #e53e3e;
+        }
+
+        input[type="date"],
+        input[type="number"],
+        input[type="text"],
+        select,
+        textarea {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e2e8f0;
+            border-radius: 10px;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+            background: #f7fafc;
+        }
+
+        input:focus,
+        select:focus,
+        textarea:focus {
+            outline: none;
+            border-color: #667eea;
+            background: white;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.2);
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 80px;
+        }
+
+        .row {
+            display: flex;
+            gap: 15px;
+        }
+
+        .row .form-group {
+            flex: 1;
+        }
+
+        .optional-section {
+            background: #f7fafc;
+            border-radius: 12px;
+            padding: 20px;
+            margin-top: 20px;
+            border: 1px dashed #cbd5e0;
+        }
+
+        .optional-title {
+            color: #718096;
+            font-size: 0.85rem;
+            margin-bottom: 15px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .checkbox-group {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 8px;
+        }
+
+        .radio-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .radio-group.horizontal {
+            flex-direction: row;
+            flex-wrap: wrap;
+        }
+
+        .radio-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 12px 15px;
+            background: #f7fafc;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            border: 2px solid #e2e8f0;
+        }
+
+        .radio-item:hover {
+            background: #edf2f7;
+            border-color: #cbd5e0;
+        }
+
+        .radio-item:has(input:checked) {
+            background: #ebf4ff;
+            border-color: #667eea;
+        }
+
+        .radio-item input[type="radio"] {
+            width: 20px;
+            height: 20px;
+            accent-color: #667eea;
+            cursor: pointer;
+        }
+
+        .radio-item label {
+            margin: 0;
+            font-weight: 500;
+            font-size: 0.9rem;
+            cursor: pointer;
+            color: #4a5568;
+        }
+
+        .radio-group.horizontal .radio-item {
+            flex: 1;
+            min-width: 120px;
+            justify-content: center;
+        }
+
+        .checkbox-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 10px;
+            background: white;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            border: 1px solid #e2e8f0;
+        }
+
+        .checkbox-item:hover {
+            background: #edf2f7;
+        }
+
+        .checkbox-item input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            accent-color: #667eea;
+        }
+
+        .checkbox-item label {
+            margin: 0;
+            font-weight: 400;
+            font-size: 0.85rem;
+            cursor: pointer;
+        }
+
+        .btn-submit {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-top: 20px;
+        }
+
+        .btn-submit:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-submit:active {
+            transform: translateY(0);
+        }
+
+        /* Historial */
+        .history-section {
+            border-top: 1px solid #e2e8f0;
+            padding: 25px;
+            background: #f7fafc;
+        }
+
+        .history-title {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 15px;
+        }
+
+        .history-title h2 {
+            color: #4a5568;
+            font-size: 1.1rem;
+        }
+
+        .history-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+
+        .btn-clear {
+            padding: 8px 15px;
+            background: #e53e3e;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .btn-clear:hover {
+            background: #c53030;
+        }
+
+        .btn-backup {
+            padding: 8px 15px;
+            background: #5a67d8;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .btn-backup:hover {
+            background: #4c51bf;
+        }
+
+        .btn-import {
+            padding: 8px 15px;
+            background: #805ad5;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .btn-import:hover {
+            background: #6b46c1;
+        }
+
+        .btn-export {
+            padding: 8px 15px;
+            background: #38a169;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 0.8rem;
+            cursor: pointer;
+            margin-right: 10px;
+            transition: all 0.2s ease;
+        }
+
+        .btn-export:hover {
+            background: #2f855a;
+        }
+
+        .expense-list {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .expense-item {
+            background: white;
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 10px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            position: relative;
+        }
+
+        .expense-item .date {
+            font-size: 0.8rem;
+            color: #718096;
+        }
+
+        .expense-item .amount {
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: #5a67d8;
+        }
+
+        .expense-item .type {
+            font-size: 0.85rem;
+            color: #4a5568;
+            margin: 5px 0;
+        }
+
+        .expense-item .description {
+            font-size: 0.9rem;
+            color: #2d3748;
+        }
+
+        .expense-item .tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+            margin-top: 8px;
+        }
+
+        .tag {
+            background: #edf2f7;
+            color: #4a5568;
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-size: 0.75rem;
+        }
+
+        .tag.fixed {
+            background: #fed7d7;
+            color: #c53030;
+        }
+
+        .btn-delete {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: none;
+            border: none;
+            color: #a0aec0;
+            cursor: pointer;
+            font-size: 1.2rem;
+            transition: color 0.2s;
+        }
+
+        .btn-delete:hover {
+            color: #e53e3e;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 30px;
+            color: #a0aec0;
+        }
+
+        .balance-summary {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .balance-summary h3 {
+            font-size: 0.9rem;
+            opacity: 0.9;
+            margin-bottom: 5px;
+        }
+
+        .balance-summary .balance {
+            font-size: 1.5rem;
+            font-weight: 700;
+        }
+
+        .balance-detail {
+            display: flex;
+            justify-content: space-around;
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 1px solid rgba(255,255,255,0.3);
+        }
+
+        .balance-detail div {
+            text-align: center;
+        }
+
+        .balance-detail .label {
+            font-size: 0.75rem;
+            opacity: 0.8;
+        }
+
+        .balance-detail .value {
+            font-size: 1rem;
+            font-weight: 600;
+        }
+
+        @media (max-width: 480px) {
+            .row {
+                flex-direction: column;
+                gap: 0;
+            }
+            
+            .checkbox-group {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>💑 Registro de Gastos</h1>
+            <p>Gerar & Gabi</p>
+            <a class="nav-btn" href="resumen-gastos-pareja.html">📈 Ver resumen →</a>
+        </div>
+
+        <div class="form-container">
+            <div class="form-group">
+                <label class="required" for="fecha">Fecha del gasto</label>
+                <input type="date" id="fecha" required>
+            </div>
+
+            <div class="form-group">
+                <label class="required">Tipo de pago</label>
+                <div class="radio-group">
+                    <div class="radio-item">
+                        <input type="radio" id="tipo_gerar_ambos" name="tipoPago" value="gerar_ambos" required>
+                        <label for="tipo_gerar_ambos">Gerar paga para ambos</label>
+                    </div>
+                    <div class="radio-item">
+                        <input type="radio" id="tipo_gabi_ambos" name="tipoPago" value="gabi_ambos">
+                        <label for="tipo_gabi_ambos">Gabi paga para ambos</label>
+                    </div>
+                    <div class="radio-item">
+                        <input type="radio" id="tipo_gerar_gabi" name="tipoPago" value="gerar_gabi">
+                        <label for="tipo_gerar_gabi">Gerar paga para Gabi (o abono)</label>
+                    </div>
+                    <div class="radio-item">
+                        <input type="radio" id="tipo_gabi_gerar" name="tipoPago" value="gabi_gerar">
+                        <label for="tipo_gabi_gerar">Gabi paga para Gerar (o abono)</label>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="form-group">
+                    <label class="required" for="monto">Monto</label>
+                    <input type="number" id="monto" step="0.01" min="0" placeholder="0.00" required>
+                </div>
+
+                <div class="form-group">
+                    <label class="required">Moneda</label>
+                    <div class="radio-group horizontal">
+                        <div class="radio-item">
+                            <input type="radio" id="moneda_crc" name="moneda" value="CRC" required>
+                            <label for="moneda_crc">₡ Colones</label>
+                        </div>
+                        <div class="radio-item">
+                            <input type="radio" id="moneda_usd" name="moneda" value="USD">
+                            <label for="moneda_usd">$ Dólares</label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="required" for="descripcion">Descripción</label>
+                <textarea id="descripcion" placeholder="Describe el gasto..." required></textarea>
+            </div>
+
+            <div class="optional-section">
+                <div class="optional-title">📋 Campos opcionales</div>
+                
+                <div class="form-group">
+                    <label for="gastoFijo">Gasto fijo</label>
+                    <select id="gastoFijo">
+                        <option value="">Ninguno</option>
+                        <option value="prestamo_aselincoln">Préstamo ASELINCOLN</option>
+                        <option value="prestamo_bac">Préstamo BAC Geely</option>
+                        <option value="telecable">Telecable Internet</option>
+                        <option value="cnfl">CNFL Electricidad</option>
+                        <option value="alquiler">Alquiler Apartamento</option>
+                        <option value="spotify">Spotify</option>
+                        <option value="invu">INVU</option>
+                        <option value="magis">MAGIS</option>
+                        <option value="poliza">Póliza Incendio + Ericka</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>Categorías</label>
+                    <div class="checkbox-group">
+                        <div class="checkbox-item">
+                            <input type="checkbox" id="cat_transporte" value="Transporte">
+                            <label for="cat_transporte">🚗 Transporte</label>
+                        </div>
+                        <div class="checkbox-item">
+                            <input type="checkbox" id="cat_comida" value="Comida">
+                            <label for="cat_comida">🍽️ Comida</label>
+                        </div>
+                        <div class="checkbox-item">
+                            <input type="checkbox" id="cat_restaurante" value="Restaurante">
+                            <label for="cat_restaurante">🍴 Restaurante</label>
+                        </div>
+                        <div class="checkbox-item">
+                            <input type="checkbox" id="cat_supermercados" value="Supermercados">
+                            <label for="cat_supermercados">🛒 Supermercados</label>
+                        </div>
+                        <div class="checkbox-item">
+                            <input type="checkbox" id="cat_regalos" value="Regalos">
+                            <label for="cat_regalos">🎁 Regalos</label>
+                        </div>
+                        <div class="checkbox-item">
+                            <input type="checkbox" id="cat_viajes" value="Viajes / Paseos">
+                            <label for="cat_viajes">✈️ Viajes / Paseos</label>
+                        </div>
+                        <div class="checkbox-item">
+                            <input type="checkbox" id="cat_salud" value="Salud">
+                            <label for="cat_salud">🏥 Salud</label>
+                        </div>
+                        <div class="checkbox-item">
+                            <input type="checkbox" id="cat_deporte" value="Deporte">
+                            <label for="cat_deporte">⚽ Deporte</label>
+                        </div>
+                        <div class="checkbox-item">
+                            <input type="checkbox" id="cat_medicina" value="Medicina">
+                            <label for="cat_medicina">💊 Medicina</label>
+                        </div>
+                        <div class="checkbox-item">
+                            <input type="checkbox" id="cat_limpieza" value="Limpieza">
+                            <label for="cat_limpieza">🧹 Limpieza</label>
+                        </div>
+                        <div class="checkbox-item">
+                            <input type="checkbox" id="cat_casa" value="Casa">
+                            <label for="cat_casa">🏠 Casa</label>
+                        </div>
+                        <div class="checkbox-item">
+                            <input type="checkbox" id="cat_encargos" value="Encargos">
+                            <label for="cat_encargos">📦 Encargos</label>
+                        </div>
+                        <div class="checkbox-item">
+                            <input type="checkbox" id="cat_abonos" value="Abonos">
+                            <label for="cat_abonos">💳 Abonos</label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <button type="button" class="btn-submit" onclick="guardarGasto()">
+                💾 Registrar Gasto
+            </button>
+        </div>
+
+        <div class="history-section">
+            <div class="history-title">
+                <h2>📊 Historial de Gastos</h2>
+                <div class="history-actions">
+                    <button class="btn-export" onclick="exportarCSV()">📊 Exportar CSV</button>
+                    <button class="btn-backup" onclick="exportarJSON()">💾 Backup JSON</button>
+                    <button class="btn-import" onclick="document.getElementById('importJSON').click()">📂 Importar JSON</button>
+                    <input type="file" id="importJSON" accept=".json" style="display:none" onchange="importarJSON(event)">
+                    <button class="btn-clear" onclick="limpiarHistorial()">🗑️ Limpiar</button>
+                </div>
+            </div>
+
+            <div class="balance-summary" id="balanceSummary">
+                <h3>Balance actual</h3>
+                <div class="balance" id="balanceText">Calculando...</div>
+                <div class="balance-detail">
+                    <div>
+                        <div class="label">Gerar ha pagado</div>
+                        <div class="value" id="totalGerar">₡0</div>
+                    </div>
+                    <div>
+                        <div class="label">Gabi ha pagado</div>
+                        <div class="value" id="totalGabi">₡0</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="expense-list" id="expenseList">
+                <div class="empty-state">No hay gastos registrados</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Inicializar fecha con hoy
+        document.getElementById('fecha').valueAsDate = new Date();
+
+        // Cargar gastos del localStorage
+        let gastos = JSON.parse(localStorage.getItem('gastosPareja') || '[]');
+
+        const tiposPago = {
+            'gerar_ambos': 'Gerar paga para ambos',
+            'gabi_ambos': 'Gabi paga para ambos',
+            'gerar_gabi': 'Gerar paga para Gabi',
+            'gabi_gerar': 'Gabi paga para Gerar'
+        };
+
+        const gastosFijos = {
+            'prestamo_aselincoln': 'Préstamo ASELINCOLN',
+            'prestamo_bac': 'Préstamo BAC Geely',
+            'telecable': 'Telecable Internet',
+            'cnfl': 'CNFL Electricidad',
+            'alquiler': 'Alquiler Apartamento',
+            'spotify': 'Spotify',
+            'invu': 'INVU',
+            'magis': 'MAGIS',
+            'poliza': 'Póliza Incendio + Ericka'
+        };
+
+        function guardarGasto() {
+            const fecha = document.getElementById('fecha').value;
+            const tipoPagoEl = document.querySelector('input[name="tipoPago"]:checked');
+            const tipoPago = tipoPagoEl ? tipoPagoEl.value : '';
+            const monto = parseFloat(document.getElementById('monto').value);
+            const monedaEl = document.querySelector('input[name="moneda"]:checked');
+            const moneda = monedaEl ? monedaEl.value : '';
+            const descripcion = document.getElementById('descripcion').value.trim();
+            const gastoFijo = document.getElementById('gastoFijo').value;
+
+            // Validación
+            if (!fecha || !tipoPago || !monto || !moneda || !descripcion) {
+                alert('Por favor complete todos los campos obligatorios');
+                return;
+            }
+
+            // Obtener categorías seleccionadas
+            const categorias = [];
+            document.querySelectorAll('.checkbox-group input[type="checkbox"]:checked').forEach(cb => {
+                categorias.push(cb.value);
+            });
+
+            const gasto = {
+                id: Date.now(),
+                fecha,
+                tipoPago,
+                monto,
+                moneda,
+                descripcion,
+                gastoFijo,
+                categorias
+            };
+
+            gastos.unshift(gasto);
+            localStorage.setItem('gastosPareja', JSON.stringify(gastos));
+            
+            // Limpiar formulario
+            document.querySelectorAll('input[name="tipoPago"]').forEach(r => r.checked = false);
+            document.getElementById('monto').value = '';
+            document.querySelectorAll('input[name="moneda"]').forEach(r => r.checked = false);
+            document.getElementById('descripcion').value = '';
+            document.getElementById('gastoFijo').value = '';
+            document.querySelectorAll('.checkbox-group input[type="checkbox"]').forEach(cb => {
+                cb.checked = false;
+            });
+
+            renderizarGastos();
+            alert('✅ Gasto registrado correctamente');
+        }
+
+        function eliminarGasto(id) {
+            if (confirm('¿Eliminar este gasto?')) {
+                gastos = gastos.filter(g => g.id !== id);
+                localStorage.setItem('gastosPareja', JSON.stringify(gastos));
+                renderizarGastos();
+            }
+        }
+
+        function limpiarHistorial() {
+            if (confirm('¿Eliminar TODOS los gastos? Esta acción no se puede deshacer.')) {
+                gastos = [];
+                localStorage.setItem('gastosPareja', JSON.stringify(gastos));
+                renderizarGastos();
+            }
+        }
+
+        function calcularBalance() {
+            let totalGerar = 0;
+            let totalGabi = 0;
+
+            // Tipo de cambio aproximado (se podría mejorar con API)
+            const tipoCambio = 515;
+
+            gastos.forEach(g => {
+                let montoColones = g.moneda === 'USD' ? g.monto * tipoCambio : g.monto;
+
+                switch(g.tipoPago) {
+                    case 'gerar_ambos':
+                        totalGerar += montoColones / 2;
+                        break;
+                    case 'gabi_ambos':
+                        totalGabi += montoColones / 2;
+                        break;
+                    case 'gerar_gabi':
+                        totalGerar += montoColones;
+                        break;
+                    case 'gabi_gerar':
+                        totalGabi += montoColones;
+                        break;
+                }
+            });
+
+            return { totalGerar, totalGabi, diferencia: totalGerar - totalGabi };
+        }
+
+        function formatearMonto(monto) {
+            return monto.toLocaleString('es-CR', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+        }
+
+        function renderizarGastos() {
+            const lista = document.getElementById('expenseList');
+            
+            if (gastos.length === 0) {
+                lista.innerHTML = '<div class="empty-state">No hay gastos registrados</div>';
+                document.getElementById('balanceText').textContent = 'Sin gastos';
+                document.getElementById('totalGerar').textContent = '₡0';
+                document.getElementById('totalGabi').textContent = '₡0';
+                return;
+            }
+
+            const balance = calcularBalance();
+            
+            // Actualizar resumen de balance
+            if (balance.diferencia > 0) {
+                document.getElementById('balanceText').textContent = `Gabi debe a Gerar: ₡${formatearMonto(balance.diferencia)}`;
+            } else if (balance.diferencia < 0) {
+                document.getElementById('balanceText').textContent = `Gerar debe a Gabi: ₡${formatearMonto(Math.abs(balance.diferencia))}`;
+            } else {
+                document.getElementById('balanceText').textContent = '¡Están a mano! 🎉';
+            }
+            
+            document.getElementById('totalGerar').textContent = `₡${formatearMonto(balance.totalGerar)}`;
+            document.getElementById('totalGabi').textContent = `₡${formatearMonto(balance.totalGabi)}`;
+
+            lista.innerHTML = gastos.map(g => `
+                <div class="expense-item">
+                    <button class="btn-delete" onclick="eliminarGasto(${g.id})">×</button>
+                    <div class="date">${new Date(g.fecha + 'T00:00:00').toLocaleDateString('es-CR', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}</div>
+                    <div class="amount">${g.moneda === 'CRC' ? '₡' : '$'}${formatearMonto(g.monto)}</div>
+                    <div class="type">${tiposPago[g.tipoPago]}</div>
+                    <div class="description">${g.descripcion}</div>
+                    <div class="tags">
+                        ${g.gastoFijo ? `<span class="tag fixed">${gastosFijos[g.gastoFijo]}</span>` : ''}
+                        ${g.categorias.map(c => `<span class="tag">${c}</span>`).join('')}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function exportarJSON() {
+            if (gastos.length === 0) {
+                alert('No hay gastos para exportar');
+                return;
+            }
+
+            const backup = {
+                version: '1.0',
+                exportado: new Date().toISOString(),
+                totalRegistros: gastos.length,
+                gastos
+            };
+
+            const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `backup_gastos_${new Date().toISOString().split('T')[0]}.json`;
+            link.click();
+            URL.revokeObjectURL(url);
+        }
+
+        function importarJSON(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const data = JSON.parse(e.target.result);
+
+                    // Validar estructura básica
+                    if (!data.gastos || !Array.isArray(data.gastos)) {
+                        alert('❌ Archivo JSON inválido. No se encontró la lista de gastos.');
+                        return;
+                    }
+
+                    const cantidadImportar = data.gastos.length;
+                    const accion = confirm(
+                        `📂 Se encontraron ${cantidadImportar} gastos en el archivo.\n\n` +
+                        `¿Cómo querés importar?\n\n` +
+                        `OK → Reemplazar todos los gastos actuales\n` +
+                        `Cancelar → Agregar a los gastos existentes`
+                    );
+
+                    if (accion) {
+                        // Reemplazar
+                        gastos = data.gastos;
+                    } else {
+                        // Combinar, evitando duplicados por ID
+                        const idsExistentes = new Set(gastos.map(g => g.id));
+                        const nuevos = data.gastos.filter(g => !idsExistentes.has(g.id));
+                        gastos = [...gastos, ...nuevos];
+                        gastos.sort((a, b) => new Date(b.fecha) - new Date(a.fecha));
+                        const agregados = nuevos.length;
+                        const omitidos = cantidadImportar - agregados;
+                        alert(`✅ Se agregaron ${agregados} gastos nuevos.${omitidos > 0 ? `\n⚠️ ${omitidos} duplicados omitidos.` : ''}`);
+                    }
+
+                    localStorage.setItem('gastosPareja', JSON.stringify(gastos));
+                    renderizarGastos();
+
+                    if (accion) alert(`✅ Importación completa: ${cantidadImportar} gastos cargados.`);
+
+                } catch (err) {
+                    alert('❌ Error al leer el archivo. Asegurate de que sea un JSON válido.');
+                }
+            };
+            reader.readAsText(file);
+
+            // Resetear input para permitir importar el mismo archivo de nuevo
+            event.target.value = '';
+        }
+
+        function exportarCSV() {
+            if (gastos.length === 0) {
+                alert('No hay gastos para exportar');
+                return;
+            }
+
+            const headers = ['Fecha', 'Tipo de Pago', 'Monto', 'Moneda', 'Descripción', 'Gasto Fijo', 'Categorías'];
+            const rows = gastos.map(g => [
+                g.fecha,
+                tiposPago[g.tipoPago],
+                g.monto,
+                g.moneda,
+                `"${g.descripcion.replace(/"/g, '""')}"`,
+                g.gastoFijo ? gastosFijos[g.gastoFijo] : '',
+                g.categorias.join('; ')
+            ]);
+
+            const csv = [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+            const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `gastos_pareja_${new Date().toISOString().split('T')[0]}.csv`;
+            link.click();
+            URL.revokeObjectURL(url);
+        }
+
+        // Renderizar al cargar
+        renderizarGastos();
+
+        // Registrar Service Worker (PWA)
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('sw.js');
+        }
+    </script>
+</body>
+</html>

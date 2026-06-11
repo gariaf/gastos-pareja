@@ -1,0 +1,856 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Resumen de Gastos - Gerar & Gabi</title>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#5a67d8">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Gastos">
+    <link rel="apple-touch-icon" href="icon.svg">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        /* HEADER */
+        .header {
+            background: linear-gradient(135deg, #5a67d8 0%, #805ad5 100%);
+            color: white;
+            padding: 25px;
+            text-align: center;
+            border-radius: 20px 20px 0 0;
+        }
+
+        .header h1 { font-size: 1.6rem; margin-bottom: 5px; }
+        .header p { opacity: 0.9; font-size: 0.95rem; }
+
+        .nav-btn {
+            display: inline-block;
+            margin-top: 12px;
+            padding: 8px 18px;
+            background: rgba(255,255,255,0.2);
+            color: white;
+            border: 1px solid rgba(255,255,255,0.4);
+            border-radius: 20px;
+            font-size: 0.85rem;
+            cursor: pointer;
+            text-decoration: none;
+            transition: background 0.2s;
+        }
+        .nav-btn:hover { background: rgba(255,255,255,0.35); }
+
+        /* CONTROLES */
+        .controls {
+            background: white;
+            padding: 20px 25px;
+            display: flex;
+            gap: 15px;
+            align-items: center;
+            flex-wrap: wrap;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .controls label {
+            font-weight: 600;
+            color: #4a5568;
+            font-size: 0.9rem;
+        }
+
+        .controls select {
+            padding: 8px 12px;
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            background: #f7fafc;
+            color: #2d3748;
+            cursor: pointer;
+        }
+
+        .controls select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .tc-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-left: auto;
+        }
+
+        .tc-row label { font-size: 0.85rem; color: #718096; }
+
+        .tc-row input {
+            width: 80px;
+            padding: 6px 10px;
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            text-align: right;
+        }
+
+        /* KPI CARDS */
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            padding: 20px 25px;
+            background: white;
+        }
+
+        .kpi-card {
+            background: #f7fafc;
+            border-radius: 12px;
+            padding: 15px;
+            text-align: center;
+            border-left: 4px solid #667eea;
+        }
+
+        .kpi-card.gerar { border-left-color: #5a67d8; }
+        .kpi-card.gabi  { border-left-color: #ed64a6; }
+        .kpi-card.total { border-left-color: #38a169; }
+        .kpi-card.balance { border-left-color: #e53e3e; }
+        .kpi-card.fijos { border-left-color: #dd6b20; }
+        .kpi-card.txns  { border-left-color: #805ad5; }
+
+        .kpi-card .kpi-label {
+            font-size: 0.75rem;
+            color: #718096;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+            margin-bottom: 6px;
+        }
+
+        .kpi-card .kpi-value {
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: #2d3748;
+        }
+
+        .kpi-card .kpi-sub {
+            font-size: 0.75rem;
+            color: #a0aec0;
+            margin-top: 3px;
+        }
+
+        /* SECCIONES */
+        .section {
+            background: white;
+            padding: 25px;
+            border-top: 1px solid #e2e8f0;
+        }
+
+        .section-title {
+            font-size: 1rem;
+            font-weight: 700;
+            color: #4a5568;
+            margin-bottom: 18px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        /* GRÁFICOS */
+        .chart-wrap {
+            position: relative;
+            width: 100%;
+        }
+
+        .chart-wrap canvas {
+            max-width: 100%;
+        }
+
+        /* DONUT + TABLA LADO A LADO */
+        .donut-section {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 25px;
+            align-items: start;
+        }
+
+        /* TABLA CATEGORÍAS */
+        .cat-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.85rem;
+        }
+
+        .cat-table th {
+            text-align: left;
+            padding: 6px 8px;
+            color: #718096;
+            font-weight: 600;
+            border-bottom: 2px solid #e2e8f0;
+        }
+
+        .cat-table td {
+            padding: 7px 8px;
+            border-bottom: 1px solid #f0f0f0;
+            color: #2d3748;
+        }
+
+        .cat-table tr:last-child td { border-bottom: none; }
+
+        .cat-dot {
+            display: inline-block;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            margin-right: 6px;
+        }
+
+        .bar-bg {
+            background: #edf2f7;
+            border-radius: 4px;
+            height: 6px;
+            margin-top: 3px;
+        }
+
+        .bar-fill {
+            height: 6px;
+            border-radius: 4px;
+            background: #667eea;
+        }
+
+        /* TABLA GASTOS FIJOS */
+        .fixed-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.85rem;
+        }
+
+        .fixed-table th {
+            text-align: left;
+            padding: 8px 10px;
+            background: #f7fafc;
+            color: #718096;
+            font-weight: 600;
+            border-bottom: 2px solid #e2e8f0;
+        }
+
+        .fixed-table td {
+            padding: 8px 10px;
+            border-bottom: 1px solid #f0f0f0;
+            color: #2d3748;
+        }
+
+        .fixed-table tr:last-child td { border-bottom: none; }
+        .fixed-table .monto { font-weight: 600; color: #5a67d8; text-align: right; }
+        .fixed-table .count { color: #a0aec0; font-size: 0.8rem; text-align: center; }
+
+        /* EMPTY */
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            color: #a0aec0;
+            font-size: 0.95rem;
+        }
+
+        /* FOOTER */
+        .footer {
+            background: white;
+            padding: 15px 25px;
+            text-align: center;
+            color: #a0aec0;
+            font-size: 0.8rem;
+            border-radius: 0 0 20px 20px;
+            border-top: 1px solid #e2e8f0;
+        }
+
+        @media (max-width: 520px) {
+            .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+            .donut-section { grid-template-columns: 1fr; }
+            .tc-row { margin-left: 0; }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+
+    <!-- HEADER -->
+    <div class="header">
+        <h1>📈 Resumen de Gastos</h1>
+        <p>Gerar & Gabi</p>
+        <a class="nav-btn" href="registro-gastos-pareja.html">← Volver al registro</a>
+    </div>
+
+    <!-- CONTROLES -->
+    <div class="controls">
+        <label for="filtroAnio">Año</label>
+        <select id="filtroAnio" onchange="actualizar()"></select>
+
+        <label for="filtroMes">Mes</label>
+        <select id="filtroMes" onchange="actualizar()">
+            <option value="todos">Todos</option>
+            <option value="1">Enero</option>
+            <option value="2">Febrero</option>
+            <option value="3">Marzo</option>
+            <option value="4">Abril</option>
+            <option value="5">Mayo</option>
+            <option value="6">Junio</option>
+            <option value="7">Julio</option>
+            <option value="8">Agosto</option>
+            <option value="9">Septiembre</option>
+            <option value="10">Octubre</option>
+            <option value="11">Noviembre</option>
+            <option value="12">Diciembre</option>
+        </select>
+
+        <div class="tc-row">
+            <label for="tipoCambio">TC ₡/$</label>
+            <input type="number" id="tipoCambio" value="515" min="1" step="1" onchange="actualizar()">
+        </div>
+    </div>
+
+    <!-- KPIs -->
+    <div class="kpi-grid" id="kpiGrid">
+        <div class="empty-state" style="grid-column:1/-1">Cargando...</div>
+    </div>
+
+    <!-- GRÁFICO: Acumulado mensual por tipo de pago -->
+    <div class="section">
+        <div class="section-title">📊 Gasto mensual acumulado por tipo de pago</div>
+        <div class="chart-wrap"><canvas id="chartMensual"></canvas></div>
+    </div>
+
+    <!-- GRÁFICO: Barras por categoría (mes seleccionado) -->
+    <div class="section">
+        <div class="section-title">🏷️ Gasto por categoría</div>
+        <div class="chart-wrap"><canvas id="chartCategorias"></canvas></div>
+    </div>
+
+    <!-- DONUT + TABLA CATEGORÍAS -->
+    <div class="section">
+        <div class="section-title">🥧 Distribución por categoría</div>
+        <div class="donut-section">
+            <div class="chart-wrap"><canvas id="chartDonut"></canvas></div>
+            <table class="cat-table" id="tablaCategoria"></table>
+        </div>
+    </div>
+
+    <!-- GASTOS FIJOS -->
+    <div class="section">
+        <div class="section-title">📌 Gastos fijos registrados</div>
+        <div id="tablaFijosWrap"></div>
+    </div>
+
+    <!-- GRÁFICO: Balance acumulado mes a mes -->
+    <div class="section">
+        <div class="section-title">⚖️ Balance acumulado mes a mes (₡)</div>
+        <div class="chart-wrap"><canvas id="chartBalance"></canvas></div>
+    </div>
+
+    <div class="footer">Datos leídos del almacenamiento local del navegador · Gerar &amp; Gabi 💑</div>
+</div>
+
+<script>
+    // ─── DATOS BASE ────────────────────────────────────────────────────────────
+    const MESES = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+    const MESES_FULL = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+
+    const TIPO_LABELS = {
+        gerar_ambos: 'Gerar paga ambos',
+        gabi_ambos:  'Gabi paga ambos',
+        gerar_gabi:  'Gerar → Gabi',
+        gabi_gerar:  'Gabi → Gerar'
+    };
+
+    const TIPO_COLORS = {
+        gerar_ambos: '#5a67d8',
+        gabi_ambos:  '#ed64a6',
+        gerar_gabi:  '#38b2ac',
+        gabi_gerar:  '#dd6b20'
+    };
+
+    const GASTOS_FIJOS_LABELS = {
+        prestamo_aselincoln: 'Préstamo ASELINCOLN',
+        prestamo_bac: 'Préstamo BAC Geely',
+        telecable: 'Telecable Internet',
+        cnfl: 'CNFL Electricidad',
+        alquiler: 'Alquiler Apartamento',
+        spotify: 'Spotify',
+        invu: 'INVU',
+        magis: 'MAGIS',
+        poliza: 'Póliza Incendio + Ericka'
+    };
+
+    const CAT_COLORS = [
+        '#5a67d8','#ed64a6','#38b2ac','#dd6b20','#805ad5',
+        '#38a169','#e53e3e','#d69e2e','#319795','#2b6cb0',
+        '#b7791f','#c05621','#6b46c1'
+    ];
+
+    // ─── ESTADO ────────────────────────────────────────────────────────────────
+    let gastos = JSON.parse(localStorage.getItem('gastosPareja') || '[]');
+    let charts = {};
+
+    // ─── INIT ──────────────────────────────────────────────────────────────────
+    function init() {
+        // Poblar años disponibles
+        const anios = [...new Set(gastos.map(g => g.fecha.split('-')[0]))].sort();
+        const selAnio = document.getElementById('filtroAnio');
+        const anioActual = new Date().getFullYear().toString();
+
+        if (anios.length === 0) anios.push(anioActual);
+        anios.forEach(a => {
+            const opt = document.createElement('option');
+            opt.value = a; opt.textContent = a;
+            if (a === anioActual) opt.selected = true;
+            selAnio.appendChild(opt);
+        });
+
+        // Mes actual
+        document.getElementById('filtroMes').value = (new Date().getMonth() + 1).toString();
+
+        actualizar();
+    }
+
+    // ─── HELPERS ───────────────────────────────────────────────────────────────
+    function tc() { return parseFloat(document.getElementById('tipoCambio').value) || 515; }
+
+    function aColones(g) {
+        return g.moneda === 'USD' ? g.monto * tc() : g.monto;
+    }
+
+    function filtrar(anio, mes) {
+        return gastos.filter(g => {
+            const [a, m] = g.fecha.split('-');
+            if (a !== anio) return false;
+            if (mes !== 'todos' && m !== mes.toString().padStart(2,'0')) return false;
+            return true;
+        });
+    }
+
+    function fmt(n) {
+        return '₡' + Math.round(n).toLocaleString('es-CR');
+    }
+
+    function destroyChart(id) {
+        if (charts[id]) { charts[id].destroy(); delete charts[id]; }
+    }
+
+    // ─── ACTUALIZAR TODO ───────────────────────────────────────────────────────
+    function actualizar() {
+        const anio = document.getElementById('filtroAnio').value;
+        const mes  = document.getElementById('filtroMes').value;
+        const data = filtrar(anio, mes);
+
+        renderKPIs(data, anio, mes);
+        renderChartMensual(anio);
+        renderChartCategorias(data);
+        renderChartDonut(data);
+        renderTablaFijos(data);
+        renderChartBalance(anio);
+    }
+
+    // ─── KPIs ──────────────────────────────────────────────────────────────────
+    function renderKPIs(data, anio, mes) {
+        const grid = document.getElementById('kpiGrid');
+        if (gastos.length === 0) {
+            grid.innerHTML = '<div class="empty-state" style="grid-column:1/-1">No hay gastos registrados. <a href="registro-gastos-pareja.html">Ir al registro →</a></div>';
+            return;
+        }
+
+        let totalCRC = 0, gerarPago = 0, gabiPago = 0, totalFijos = 0;
+
+        data.forEach(g => {
+            const col = aColones(g);
+            totalCRC += col;
+            if (['gerar_ambos','gerar_gabi'].includes(g.tipoPago)) gerarPago += col;
+            if (['gabi_ambos','gabi_gerar'].includes(g.tipoPago)) gabiPago += col;
+            if (g.gastoFijo) totalFijos += col;
+        });
+
+        // Balance: quién aportó más por el otro
+        let balanceGerar = 0, balanceGabi = 0;
+        data.forEach(g => {
+            const col = aColones(g);
+            if (g.tipoPago === 'gerar_ambos') balanceGerar += col / 2;
+            if (g.tipoPago === 'gabi_ambos')  balanceGabi  += col / 2;
+            if (g.tipoPago === 'gerar_gabi')  balanceGerar += col;
+            if (g.tipoPago === 'gabi_gerar')  balanceGabi  += col;
+        });
+
+        const diff = balanceGerar - balanceGabi;
+        const balanceTexto = diff > 500  ? `Gabi debe ${fmt(diff)}`
+                           : diff < -500 ? `Gerar debe ${fmt(Math.abs(diff))}`
+                           : '¡Están a mano! 🎉';
+
+        const labelMes = mes === 'todos' ? anio : `${MESES_FULL[parseInt(mes)-1]} ${anio}`;
+
+        grid.innerHTML = `
+            <div class="kpi-card total">
+                <div class="kpi-label">Total gastado</div>
+                <div class="kpi-value">${fmt(totalCRC)}</div>
+                <div class="kpi-sub">${labelMes} · ${data.length} registros</div>
+            </div>
+            <div class="kpi-card gerar">
+                <div class="kpi-label">Gerar pagó</div>
+                <div class="kpi-value">${fmt(gerarPago)}</div>
+                <div class="kpi-sub">${totalCRC > 0 ? Math.round(gerarPago/totalCRC*100) : 0}% del total</div>
+            </div>
+            <div class="kpi-card gabi">
+                <div class="kpi-label">Gabi pagó</div>
+                <div class="kpi-value">${fmt(gabiPago)}</div>
+                <div class="kpi-sub">${totalCRC > 0 ? Math.round(gabiPago/totalCRC*100) : 0}% del total</div>
+            </div>
+            <div class="kpi-card balance">
+                <div class="kpi-label">Balance</div>
+                <div class="kpi-value" style="font-size:0.95rem">${balanceTexto}</div>
+                <div class="kpi-sub">Gastos compartidos</div>
+            </div>
+            <div class="kpi-card fijos">
+                <div class="kpi-label">Gastos fijos</div>
+                <div class="kpi-value">${fmt(totalFijos)}</div>
+                <div class="kpi-sub">${totalCRC > 0 ? Math.round(totalFijos/totalCRC*100) : 0}% del total</div>
+            </div>
+            <div class="kpi-card txns">
+                <div class="kpi-label">Promedio x gasto</div>
+                <div class="kpi-value">${data.length > 0 ? fmt(totalCRC/data.length) : '₡0'}</div>
+                <div class="kpi-sub">${data.length} transacciones</div>
+            </div>
+        `;
+    }
+
+    // ─── GRÁFICO: ACUMULADO MENSUAL POR TIPO DE PAGO ───────────────────────────
+    function renderChartMensual(anio) {
+        destroyChart('mensual');
+        const gastosAnio = gastos.filter(g => g.fecha.startsWith(anio));
+
+        if (gastosAnio.length === 0) {
+            document.getElementById('chartMensual').closest('.section').querySelector('.section-title').nextElementSibling.innerHTML = '<div class="empty-state">Sin datos para este año</div>';
+            return;
+        }
+
+        // Acumular por mes y tipo
+        const tipos = ['gerar_ambos','gabi_ambos','gerar_gabi','gabi_gerar'];
+        const porMesTipo = {}; // { '01': { gerar_ambos: X, ... }, ... }
+        for (let m = 1; m <= 12; m++) {
+            const key = m.toString().padStart(2,'0');
+            porMesTipo[key] = { gerar_ambos:0, gabi_ambos:0, gerar_gabi:0, gabi_gerar:0 };
+        }
+        gastosAnio.forEach(g => {
+            const mes = g.fecha.split('-')[1];
+            porMesTipo[mes][g.tipoPago] += aColones(g);
+        });
+
+        const labels = MESES;
+        const datasets = tipos.map(tipo => ({
+            label: TIPO_LABELS[tipo],
+            data: Object.values(porMesTipo).map(m => Math.round(m[tipo])),
+            backgroundColor: TIPO_COLORS[tipo],
+            borderColor: TIPO_COLORS[tipo],
+            borderWidth: 2,
+            borderRadius: 4
+        }));
+
+        const ctx = document.getElementById('chartMensual').getContext('2d');
+        charts['mensual'] = new Chart(ctx, {
+            type: 'bar',
+            data: { labels, datasets },
+            options: {
+                responsive: true,
+                plugins: {
+                    legend: { position: 'bottom', labels: { font: { size: 11 }, padding: 12 } },
+                    tooltip: {
+                        callbacks: {
+                            label: ctx => ` ${ctx.dataset.label}: ₡${ctx.parsed.y.toLocaleString('es-CR')}`
+                        }
+                    }
+                },
+                scales: {
+                    x: { stacked: true, grid: { display: false } },
+                    y: {
+                        stacked: true,
+                        ticks: {
+                            callback: v => v >= 1000000 ? '₡' + (v/1000000).toFixed(1) + 'M'
+                                       : v >= 1000 ? '₡' + (v/1000).toFixed(0) + 'k' : '₡' + v
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+    // ─── GRÁFICO: CATEGORÍAS (HORIZONTAL BAR) ─────────────────────────────────
+    function renderChartCategorias(data) {
+        destroyChart('categorias');
+
+        const catMap = {};
+        data.forEach(g => {
+            if (!g.categorias || g.categorias.length === 0) {
+                catMap['Sin categoría'] = (catMap['Sin categoría'] || 0) + aColones(g);
+            } else {
+                g.categorias.forEach(c => {
+                    catMap[c] = (catMap[c] || 0) + aColones(g);
+                });
+            }
+        });
+
+        const sorted = Object.entries(catMap).sort((a,b) => b[1]-a[1]);
+        if (sorted.length === 0) return;
+
+        const labels = sorted.map(([k]) => k);
+        const valores = sorted.map(([,v]) => Math.round(v));
+        const colors = labels.map((_,i) => CAT_COLORS[i % CAT_COLORS.length]);
+
+        const ctx = document.getElementById('chartCategorias').getContext('2d');
+        charts['categorias'] = new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels,
+                datasets: [{
+                    label: 'Total (₡)',
+                    data: valores,
+                    backgroundColor: colors,
+                    borderRadius: 6
+                }]
+            },
+            options: {
+                indexAxis: 'y',
+                responsive: true,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            label: ctx => ` ₡${ctx.parsed.x.toLocaleString('es-CR')}`
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        ticks: {
+                            callback: v => v >= 1000000 ? '₡' + (v/1000000).toFixed(1) + 'M'
+                                       : v >= 1000 ? '₡' + (v/1000).toFixed(0) + 'k' : '₡' + v
+                        }
+                    },
+                    y: { grid: { display: false } }
+                }
+            }
+        });
+    }
+
+    // ─── DONUT + TABLA ─────────────────────────────────────────────────────────
+    function renderChartDonut(data) {
+        destroyChart('donut');
+
+        const catMap = {};
+        data.forEach(g => {
+            if (!g.categorias || g.categorias.length === 0) {
+                catMap['Sin categoría'] = (catMap['Sin categoría'] || 0) + aColones(g);
+            } else {
+                g.categorias.forEach(c => {
+                    catMap[c] = (catMap[c] || 0) + aColones(g);
+                });
+            }
+        });
+
+        const sorted = Object.entries(catMap).sort((a,b) => b[1]-a[1]);
+        if (sorted.length === 0) return;
+
+        const total = sorted.reduce((s,[,v]) => s+v, 0);
+        const labels = sorted.map(([k]) => k);
+        const valores = sorted.map(([,v]) => Math.round(v));
+        const colors = labels.map((_,i) => CAT_COLORS[i % CAT_COLORS.length]);
+
+        const ctx = document.getElementById('chartDonut').getContext('2d');
+        charts['donut'] = new Chart(ctx, {
+            type: 'doughnut',
+            data: { labels, datasets: [{ data: valores, backgroundColor: colors, borderWidth: 2 }] },
+            options: {
+                responsive: true,
+                cutout: '60%',
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            label: ctx => ` ${ctx.label}: ₡${ctx.parsed.toLocaleString('es-CR')} (${Math.round(ctx.parsed/total*100)}%)`
+                        }
+                    }
+                }
+            }
+        });
+
+        // Tabla
+        const tabla = document.getElementById('tablaCategoria');
+        tabla.innerHTML = `
+            <thead><tr>
+                <th>Categoría</th>
+                <th style="text-align:right">Total</th>
+                <th style="text-align:right">%</th>
+            </tr></thead>
+            <tbody>
+                ${sorted.map(([cat, val], i) => `
+                    <tr>
+                        <td><span class="cat-dot" style="background:${CAT_COLORS[i % CAT_COLORS.length]}"></span>${cat}</td>
+                        <td style="text-align:right;font-weight:600;color:#5a67d8">₡${Math.round(val).toLocaleString('es-CR')}</td>
+                        <td style="text-align:right;color:#718096">${Math.round(val/total*100)}%</td>
+                    </tr>
+                    <tr><td colspan="3" style="padding:0 8px 5px">
+                        <div class="bar-bg"><div class="bar-fill" style="width:${Math.round(val/total*100)}%;background:${CAT_COLORS[i % CAT_COLORS.length]}"></div></div>
+                    </td></tr>
+                `).join('')}
+            </tbody>
+        `;
+    }
+
+    // ─── TABLA GASTOS FIJOS ────────────────────────────────────────────────────
+    function renderTablaFijos(data) {
+        const wrap = document.getElementById('tablaFijosWrap');
+        const fijosMap = {};
+        data.forEach(g => {
+            if (!g.gastoFijo) return;
+            if (!fijosMap[g.gastoFijo]) fijosMap[g.gastoFijo] = { total: 0, count: 0 };
+            fijosMap[g.gastoFijo].total += aColones(g);
+            fijosMap[g.gastoFijo].count++;
+        });
+
+        const sorted = Object.entries(fijosMap).sort((a,b) => b[1].total - a[1].total);
+
+        if (sorted.length === 0) {
+            wrap.innerHTML = '<div class="empty-state" style="padding:20px">No hay gastos fijos en el período seleccionado</div>';
+            return;
+        }
+
+        wrap.innerHTML = `
+            <table class="fixed-table">
+                <thead><tr>
+                    <th>Concepto</th>
+                    <th style="text-align:center">Veces</th>
+                    <th style="text-align:right">Total (₡)</th>
+                </tr></thead>
+                <tbody>
+                    ${sorted.map(([key, val]) => `
+                        <tr>
+                            <td>📌 ${GASTOS_FIJOS_LABELS[key] || key}</td>
+                            <td class="count">${val.count}</td>
+                            <td class="monto">₡${Math.round(val.total).toLocaleString('es-CR')}</td>
+                        </tr>
+                    `).join('')}
+                </tbody>
+            </table>
+        `;
+    }
+
+    // ─── GRÁFICO: BALANCE ACUMULADO MES A MES ─────────────────────────────────
+    function renderChartBalance(anio) {
+        destroyChart('balance');
+        const gastosAnio = gastos.filter(g => g.fecha.startsWith(anio));
+        if (gastosAnio.length === 0) return;
+
+        const porMes = {};
+        for (let m = 1; m <= 12; m++) {
+            porMes[m.toString().padStart(2,'0')] = { gerar: 0, gabi: 0 };
+        }
+
+        gastosAnio.forEach(g => {
+            const mes = g.fecha.split('-')[1];
+            const col = aColones(g);
+            if (g.tipoPago === 'gerar_ambos') porMes[mes].gerar += col / 2;
+            if (g.tipoPago === 'gabi_ambos')  porMes[mes].gabi  += col / 2;
+            if (g.tipoPago === 'gerar_gabi')  porMes[mes].gerar += col;
+            if (g.tipoPago === 'gabi_gerar')  porMes[mes].gabi  += col;
+        });
+
+        let cumGerar = 0, cumGabi = 0;
+        const cumGerarData = [], cumGabiData = [], diffData = [];
+
+        Object.values(porMes).forEach(m => {
+            cumGerar += m.gerar;
+            cumGabi  += m.gabi;
+            cumGerarData.push(Math.round(cumGerar));
+            cumGabiData.push(Math.round(cumGabi));
+            diffData.push(Math.round(cumGerar - cumGabi));
+        });
+
+        const ctx = document.getElementById('chartBalance').getContext('2d');
+        charts['balance'] = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: MESES,
+                datasets: [
+                    {
+                        label: 'Gerar acumulado',
+                        data: cumGerarData,
+                        borderColor: '#5a67d8',
+                        backgroundColor: 'rgba(90,103,216,0.08)',
+                        fill: true,
+                        tension: 0.3,
+                        pointRadius: 4
+                    },
+                    {
+                        label: 'Gabi acumulado',
+                        data: cumGabiData,
+                        borderColor: '#ed64a6',
+                        backgroundColor: 'rgba(237,100,166,0.08)',
+                        fill: true,
+                        tension: 0.3,
+                        pointRadius: 4
+                    },
+                    {
+                        label: 'Diferencia (Gerar − Gabi)',
+                        data: diffData,
+                        borderColor: '#38a169',
+                        borderDash: [5,3],
+                        backgroundColor: 'transparent',
+                        tension: 0.3,
+                        pointRadius: 3,
+                        yAxisID: 'yDiff'
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                interaction: { mode: 'index', intersect: false },
+                plugins: {
+                    legend: { position: 'bottom', labels: { font: { size: 11 }, padding: 12 } },
+                    tooltip: {
+                        callbacks: {
+                            label: ctx => ` ${ctx.dataset.label}: ₡${ctx.parsed.y.toLocaleString('es-CR')}`
+                        }
+                    }
+                },
+                scales: {
+                    x: { grid: { display: false } },
+                    y: {
+                        ticks: {
+                            callback: v => v >= 1000000 ? '₡' + (v/1000000).toFixed(1) + 'M'
+                                       : v >= 1000 ? '₡' + (v/1000).toFixed(0) + 'k' : '₡' + v
+                        }
+                    },
+                    yDiff: {
+                        position: 'right',
+                        grid: { drawOnChartArea: false },
+                        ticks: {
+                            callback: v => v >= 1000 ? '₡' + (v/1000).toFixed(0) + 'k' : '₡' + v
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+    // ─── ARRANCAR ──────────────────────────────────────────────────────────────
+    init();
+
+    // Registrar Service Worker (PWA)
+    if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('sw.js');
+    }
+</script>
+</body>
+</html>
